@@ -22,9 +22,13 @@ Future<BuyAgainResult> buyAgainItems(WidgetRef ref, OrderEntity order) async {
   var added = 0;
   var unavailable = 0;
 
+  // What retailers can browse right now (active product, active category).
+  final browsable = {
+    for (final p in await productRepo.watchProducts().first) p.id: p,
+  };
   for (final item in order.items) {
-    final product = await productRepo.getProductById(item.productId);
-    if (product == null || !product.isActive || !product.isInStock) {
+    final product = browsable[item.productId];
+    if (product == null || !product.isInStock) {
       unavailable++;
       continue;
     }

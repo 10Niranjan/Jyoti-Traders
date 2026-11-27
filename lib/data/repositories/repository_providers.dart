@@ -51,6 +51,9 @@ final productRepositoryProvider = Provider<ProductRepository>((ref) {
   return ProductRepositoryImpl(
     ProductRemoteDatasource(catalogBox: catalogBox),
     ProductLocalDatasource(catalogBox: catalogBox),
+    // Same instance the admin edits through, so a category toggle reaches
+    // retailer browsing live (simulation mode's stream is per-instance).
+    ref.watch(categoryRepositoryProvider),
   );
 });
 

@@ -123,7 +123,7 @@ class FakeProductRepository implements ProductRepository {
 
   @override
   Stream<List<ProductEntity>> watchProducts({String? categoryId}) =>
-      Stream.value(products.values.toList());
+      Stream.value(products.values.where((p) => p.isActive).toList());
 
   @override
   Stream<List<ProductEntity>> watchAllProducts() =>

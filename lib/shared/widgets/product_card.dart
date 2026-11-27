@@ -135,18 +135,24 @@ class ProductCard extends ConsumerWidget {
                   const SizedBox(height: 6),
                   LayoutBuilder(
                     builder: (context, constraints) {
-                      final price = Text(
-                        product.isWeighed
-                            ? l10n.homeFromRatePerKg(
-                                formatRate(product.rateSlabs!.bestRatePerKg),
-                              )
-                            : product.price.formatted,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.inter(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.primary,
+                      // Shrinks rather than truncating: "from ₹58.90/kg" next
+                      // to the ADD pill or stepper read as "from ₹58…", hiding
+                      // the rate — the one number a retailer is looking for.
+                      final price = FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          product.isWeighed
+                              ? l10n.homeFromRatePerKg(
+                                  formatRate(product.rateSlabs!.bestRatePerKg),
+                                )
+                              : product.price.formatted,
+                          maxLines: 1,
+                          style: GoogleFonts.inter(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.primary,
+                          ),
                         ),
                       );
                       // Nothing to add when out of stock — the photo carries an

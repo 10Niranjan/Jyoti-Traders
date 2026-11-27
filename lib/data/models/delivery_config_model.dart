@@ -47,6 +47,7 @@ class DeliveryConfigModel {
   /// Bootstrapping default until the admin sets the real warehouse location
   /// via the Delivery Settings screen — a placeholder in the same spirit as
   /// `AppConstants.kStubDeliveryCharge` was before this feature existed.
-  /// Coordinates are central India (Nagpur); rate matches PRD §4.4's example.
-  static final defaultConfig = DeliveryConfigModel(warehouseLat: 21.1458, warehouseLng: 79.0882, perKmRate: 10.0);
+  /// Coordinates are central Pune, where the store is (was Nagpur, which
+  /// charged Pune retailers ~₹6,000); rate matches PRD §4.4's example.
+  static final defaultConfig = DeliveryConfigModel(warehouseLat: 18.5204, warehouseLng: 73.8567, perKmRate: 10.0);
 }

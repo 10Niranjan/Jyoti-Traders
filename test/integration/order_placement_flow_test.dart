@@ -59,6 +59,7 @@ void main() {
     final productRepo = ProductRepositoryImpl(
       ProductRemoteDatasource(catalogBox: catalogBox),
       ProductLocalDatasource(catalogBox: catalogBox),
+      CategoryRepositoryImpl(CategoryRemoteDatasource(catalogBox: catalogBox)),
     );
     final cartRepo = CartRepositoryImpl(
       CartLocalDatasource(cartBox: cartBox, uid: 'retailer_1'),
@@ -196,6 +197,7 @@ void main() {
           ProductRepositoryImpl(
             ProductRemoteDatasource(catalogBox: catalogBox),
             ProductLocalDatasource(catalogBox: catalogBox),
+            CategoryRepositoryImpl(CategoryRemoteDatasource(catalogBox: catalogBox)),
           ),
         ),
         cartController,

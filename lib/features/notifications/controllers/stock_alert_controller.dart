@@ -74,24 +74,36 @@ final frequentlyBoughtProductsProvider =
 /// notification history — there's no Cloud Function sender in this project
 /// (phases.md §5 scope note), so this is an in-app heads-up, not an OS push.
 ///
-/// ponytail: the "already notified" dedupe is an in-memory set, so it resets
-/// every app session — a still-low product notifies again after a restart.
-/// Move the dedupe key into Hive if that turns out to be noisy in practice.
+/// Each alert's id is fixed per product and state (low / out), and the inbox
+/// is checked for it first, so a still-low product doesn't notify again on
+/// every app launch (it did, while the dedupe was only an in-memory set).
+///
+/// ponytail: the inbox is never pruned, so a product that is restocked and
+/// later runs low again won't re-notify. Add a "cleared" marker on restock if
+/// retailers ask for repeat alerts.
 final stockAlertInitializerProvider = Provider<void>((ref) {
   final notificationRepo = ref.watch(notificationRepositoryProvider);
   final alreadyNotified = <String>{};
 
-  void notifyLow(List<ProductEntity> products) {
+  Future<void> notifyLow(List<ProductEntity> products) async {
     // Preferences are read, not watched: flipping the switch must not re-run
     // this whole provider and reset the dedupe set. Nothing is recorded as
     // notified while the switch is off.
     if (!ref.read(notificationPreferencesProvider).lowStockAlerts) return;
-    for (final product in products) {
-      final key = '${product.id}:${product.stock == 0 ? 'out' : 'low'}';
-      if (!alreadyNotified.add(key)) continue;
-      notificationRepo.addNotification(
+    String idFor(ProductEntity p) =>
+        'stock_${p.id}_${p.stock == 0 ? 'out' : 'low'}';
+    // The in-memory set closes the gap while the inbox read below is pending.
+    final fresh = products.where((p) => alreadyNotified.add(idFor(p))).toList();
+    if (fresh.isEmpty) return;
+    final inInbox = {
+      for (final n in await notificationRepo.watchNotifications().first) n.id,
+    };
+    for (final product in fresh) {
+      final id = idFor(product);
+      if (inInbox.contains(id)) continue;
+      await notificationRepo.addNotification(
         NotificationEntity(
-          id: 'stock_${product.id}_${DateTime.now().microsecondsSinceEpoch}',
+          id: id,
           title: product.stock == 0
               ? '${product.name} is out of stock'
               : '${product.name} is running low',

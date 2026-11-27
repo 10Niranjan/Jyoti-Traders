@@ -132,6 +132,7 @@ void main() {
       final productRepo = ProductRepositoryImpl(
         ProductRemoteDatasource(catalogBox: catalogBox),
         ProductLocalDatasource(catalogBox: catalogBox),
+        CategoryRepositoryImpl(CategoryRemoteDatasource(catalogBox: catalogBox)),
       );
 
       await categoryRepo.createCategory(
@@ -176,6 +177,7 @@ void main() {
       final productRepo = ProductRepositoryImpl(
         ProductRemoteDatasource(catalogBox: catalogBox),
         ProductLocalDatasource(catalogBox: catalogBox),
+        CategoryRepositoryImpl(CategoryRemoteDatasource(catalogBox: catalogBox)),
       );
 
       await productRepo.createProduct(
@@ -215,6 +217,67 @@ void main() {
         allForAdmin.map((p) => p.id),
         containsAll(['prod_active', 'prod_hidden']),
       );
+    },
+  );
+
+  test(
+    'turning a category off hides its products from retailer browsing and search',
+    () async {
+      final categoryRepo = CategoryRepositoryImpl(
+        CategoryRemoteDatasource(catalogBox: catalogBox),
+      );
+      final productRepo = ProductRepositoryImpl(
+        ProductRemoteDatasource(catalogBox: catalogBox),
+        ProductLocalDatasource(catalogBox: catalogBox),
+        categoryRepo,
+      );
+      const fireworks = CategoryEntity(
+        id: 'cat_fire',
+        name: 'Firecrackers',
+        iconUrl: '',
+        displayOrder: 1,
+        isActive: true,
+      );
+      await categoryRepo.createCategory(fireworks);
+      await productRepo.createProduct(
+        ProductEntity(
+          id: 'prod_rocket',
+          name: 'Rocket',
+          categoryId: 'cat_fire',
+          imageUrl: '',
+          price: Money(420),
+          unit: ProductUnit.box,
+          stock: 10,
+          isActive: true,
+        ),
+      );
+
+      final seen = <List<String>>[];
+      final sub = productRepo
+          .watchProducts()
+          .listen((list) => seen.add(list.map((p) => p.id).toList()));
+      await Future<void>.delayed(Duration.zero);
+      expect(seen.last, contains('prod_rocket'));
+
+      await categoryRepo.updateCategory(
+        CategoryEntity(
+          id: fireworks.id,
+          name: fireworks.name,
+          iconUrl: fireworks.iconUrl,
+          displayOrder: fireworks.displayOrder,
+          isActive: false,
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      // The open stream updates live — no product change needed.
+      expect(seen.last, isNot(contains('prod_rocket')));
+      expect(await productRepo.searchProducts('rocket'), isEmpty);
+      // The admin still sees it, to turn it back on later.
+      expect(
+        (await productRepo.watchAllProducts().first).map((p) => p.id),
+        contains('prod_rocket'),
+      );
+      await sub.cancel();
     },
   );
 

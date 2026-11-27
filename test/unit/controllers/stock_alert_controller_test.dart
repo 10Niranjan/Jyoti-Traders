@@ -408,6 +408,26 @@ void main() {
       },
     );
 
+    test(
+      'does not repeat an alert after an app restart (same inbox, new session)',
+      () async {
+        final notificationRepo = FakeNotificationRepository();
+        final orders = [_orderWith('p1', id: 'o1'), _orderWith('p1', id: 'o2')];
+        for (var launch = 0; launch < 2; launch++) {
+          final container = _container(
+            orders: orders,
+            productRepo: FakeProductRepository([_product(id: 'p1', stock: 3)]),
+            notificationRepo: notificationRepo,
+          );
+          container.read(stockAlertInitializerProvider);
+          await _settle();
+          container.dispose();
+        }
+        // It used to add one per launch (the dedupe was only in memory).
+        expect(notificationRepo.added, hasLength(1));
+      },
+    );
+
     test('stays silent while the Low-stock alerts switch is off', () async {
       final notificationRepo = FakeNotificationRepository();
       final container = _container(
