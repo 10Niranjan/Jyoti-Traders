@@ -1,13 +1,24 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Used by `geolocator` to capture GPS coordinates for delivery-charge
          calculation (Phase 5) — coarse is included as the fallback Android
          grants if the user declines fine location. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <!-- Firebase Analytics adds the advertising-ID permission on its own. The app
+         shows no ads and never uses it, so drop it: Play Console's Advertising
+         ID question can then be answered "No". -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove"/>
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove"/>
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION" tools:node="remove"/>
     <application
         android:label="Jyoti Kirana Store"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false">
+        <!-- No auto-backup: a reinstall would otherwise restore the old Hive
+             boxes (theme, login, cart), so a "fresh" install wasn't fresh. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"

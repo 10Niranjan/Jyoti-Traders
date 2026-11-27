@@ -1148,3 +1148,11 @@ _Every code snippet generated during this project must adhere to these guideline
 - `flutter analyze` clean, `flutter test` 642/642. Built `flutter build apk --release --target-platform android-arm64 --dart-define=DEMO_MODE=true` → `build/app/outputs/flutter-apk/JyotiKiranaStore-DEMO.apk` (26.3 MB), installed on the Redmi `M2101K6I`; it replaced the live build there (same package id). Demo logins: admin@jyoti.com / admin123, retailer@jyoti.com / retailer123.
 - **Never upload a DEMO_MODE build to Play** — the Play `.aab` must be built without that define.
 - **Theme "System" bug fixed (same day)**: picking System cleared the saved value, which loaded back as Light on the next launch. The theme is now saved by name (`light`/`dark`/`system`, `LocalStorageService.saveThemeMode`/`getThemeMode`); older installs' saved true/false still read as dark/light; nothing saved = Light (unchanged default). Test `System survives a restart`. `flutter test` 641/641, analyze clean; demo APK rebuilt and reinstalled on the Redmi.
+
+### ▶ Resume here (stopped 2026-11-26, continuing 2026-11-27)
+- Last pushed commit `a05f285` on `feature/change-password-settings-tab`.
+- **Uncommitted**: `android/app/src/main/AndroidManifest.xml` (AD_ID / ad-services permissions removed via `tools:node="remove"`). Must be committed before the Play build.
+- **Rebuild the Play `.aab`** (without `DEMO_MODE`) — the current one predates the theme fix.
+- Client has the DEMO_MODE APK; waiting on their items: UPI ID/payee, GSTIN + legal name/address, logo/launcher icon/splash, Play graphics, real catalogue, real per-km rate + warehouse location, stock-rule confirmation.
+- Play account: identity review pending at Google; phone verification unlocks after it; then a 14-day closed test with ~12 testers.
+- Before launch: delete QA test data in live Firebase (see 2026-11-19 / 11-21 / 11-23 entries).

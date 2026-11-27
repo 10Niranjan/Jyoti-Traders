@@ -494,7 +494,7 @@
 ### Next Immediate Task:
 > ✅ **Phase 7 (Testing & Quality Assurance) is fully complete — 12/12** (2026-07-31). `flutter analyze` zero issues, `flutter test` 163/163 passing.
 >
-> 🔶 **Phase 8 in progress** — 8/14 done (as of 2026-11-26). Live Firebase project and Firestore rules are done. Next: deploy the privacy policy (`firebase login`, then `firebase deploy --only hosting`), set `kPrivacyPolicyUrl`, rebuild the `.aab`. Client items still outstanding: UPI ID, GSTIN/legal details, logo/launcher icon, Play Store graphics, real catalogue, real per-km rate + warehouse location, and confirming the stock rule. Delete the QA test data in live Firebase before launch.
+> 🔶 **Phase 8 in progress** — 8/14 done (as of 2026-11-26). Live Firebase project and Firestore rules are done. Privacy policy is live (https://jyoti-traders-app.web.app/privacy-policy) and `kPrivacyPolicyUrl` is set. Next: commit the AndroidManifest.xml AD_ID removal, then rebuild the signed `.aab` without `DEMO_MODE` (bump versionCode on later uploads). Client items still outstanding: UPI ID, GSTIN/legal details, logo/launcher icon, Play Store graphics, real catalogue, real per-km rate + warehouse location, and confirming the stock rule. Delete the QA test data in live Firebase before launch.
 >
 > ✅ **Phase 9 (Navigation Redesign) is fully complete — 9/9** (2026-08-19). `flutter analyze` zero issues, `flutter test` 270/270 passing.
 
