@@ -19,7 +19,7 @@
 | Phase 5 | Delivery, Payments & Notifications | ✅ Complete | 10/10 |
 | Phase 6 | Polish, Animations & UX Refinement | ✅ Complete | 11/11 |
 | Phase 7 | Testing & Quality Assurance | ✅ Complete | 12/12 |
-| Phase 8 | Launch Preparation & Play Store | 🔶 In Progress | 8/14 |
+| Phase 8 | Launch Preparation & Play Store | 🔶 In Progress | 10/14 |
 | Phase 9 | Navigation Redesign | ✅ Complete | 9/9 |
 
 ---
@@ -356,10 +356,12 @@
 - [x] Configure `key.properties` + `build.gradle.kts` for signed release build
 
 > **Scope note (2026-09-22)**: root cause of the first two failed attempts — `keytool -genkeypair` without `-storepass`/`-keypass` reads the password from Java's interactive `System.console()`, which returns `null` (silently, no file written) when invoked through a non-TTY shell bridge like Claude Code's `!` command relay. Fixed by passing `-storepass`/`-keypass` as explicit flags instead of relying on the interactive prompt. `android/keystore/jyoti-traders-upload.jks` now exists (alias `upload`, RSA 2048, 10,000-day validity), verified with `keytool -list -v`. `android/key.properties` holds the real credentials — confirmed gitignored (`git check-ignore`) alongside the `.jks` itself, so neither can land in a commit. `android/app/build.gradle.kts` reads `key.properties` into a real `signingConfigs["release"]`, falling back to debug signing only if that file is ever absent. **Password saved by the user outside this repo — losing it blocks all future Play Store updates to this app.** Native `flutter build apk/appbundle` still can't be verified from this sandbox (no network access to `dl.google.com` here) — build and test the signed release yourself once ready.
-- [ ] Privacy policy online — page written (`hosting/privacy-policy.html`, also the Play account-deletion link via `#delete-account`, served by Firebase Hosting per `firebase.json`); still needs `firebase login` + `firebase deploy --only hosting`, then set `AppConstants.kPrivacyPolicyUrl` to `https://jyoti-traders-app.web.app/privacy-policy`
-- [ ] Build signed App Bundle: `flutter build appbundle --release` (a first 1.0.0+1 build was made 2026-11-26; rebuild once the privacy-policy URL is set)
+- [x] Privacy policy online — page written (`hosting/privacy-policy.html`, also the Play account-deletion link via `#delete-account`, served by Firebase Hosting per `firebase.json`); deployed 2026-11-26, live at `https://jyoti-traders-app.web.app/privacy-policy`, `AppConstants.kPrivacyPolicyUrl` set
+- [x] Build signed App Bundle: `flutter build appbundle --release` — 1.0.0+1 rebuilt 2026-11-27 with the AD_ID removal, interim icon and that day's fixes; verified signed with the upload key
 - [x] Create Google Play Developer Account — personal account "Jyoti Kirana Store" created 2026-11-26; identity documents under Google review, phone verification follows. A new personal account needs a closed test (~12 testers, 14 days) before production.
 - [ ] Create Play Store listing — app name, description, screenshots (min 2), feature graphic
+
+> **Prepared 2026-11-27, not yet entered** (Play Console locked until Google approves the account): text, store settings and every App content answer in `PLAY_STORE_LISTING.md`; 8 screenshots, interim 512 icon and feature graphic in `play_store/`; reviewer retailer account created in live (approve before submitting). Blocker for review: Firecrackers category must be off (Play bans selling explosives).
 - [ ] Submit `app-release.aab` to Play Store internal testing track
 - [ ] Test on physical device via internal testing link
 - [ ] Promote to production on Play Store
@@ -494,7 +496,7 @@
 ### Next Immediate Task:
 > ✅ **Phase 7 (Testing & Quality Assurance) is fully complete — 12/12** (2026-07-31). `flutter analyze` zero issues, `flutter test` 163/163 passing.
 >
-> 🔶 **Phase 8 in progress** — 8/14 done (as of 2026-11-26). Live Firebase project and Firestore rules are done. Privacy policy is live (https://jyoti-traders-app.web.app/privacy-policy) and `kPrivacyPolicyUrl` is set. Next: commit the AndroidManifest.xml AD_ID removal, then rebuild the signed `.aab` without `DEMO_MODE` (bump versionCode on later uploads). Client items still outstanding: UPI ID, GSTIN/legal details, logo/launcher icon, Play Store graphics, real catalogue, real per-km rate + warehouse location, and confirming the stock rule. Delete the QA test data in live Firebase before launch.
+> 🔶 **Phase 8 in progress** — 10/14 done (as of 2026-11-27). Privacy policy live, signed `.aab` built, Play listing material ready (`PLAY_STORE_LISTING.md`, `play_store/`). Next: once Google approves the developer account — enter the listing, approve the reviewer account and turn Firecrackers off in live, upload the `.aab` to closed testing with ~12 testers for 14 days. Client items outstanding: logo (replaces the interim icon), UPI ID, GSTIN/legal details, real catalogue, per-km rate + warehouse location (live still has Nagpur), stock-rule confirmation, tester Gmails. Delete the QA test data in live Firebase before launch.
 >
 > ✅ **Phase 9 (Navigation Redesign) is fully complete — 9/9** (2026-08-19). `flutter analyze` zero issues, `flutter test` 270/270 passing.
 

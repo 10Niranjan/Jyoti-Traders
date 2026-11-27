@@ -1162,10 +1162,16 @@ _Every code snippet generated during this project must adhere to these guideline
   4. Weighed-product price on narrow cards truncated to "from ₹58…" → scales down instead.
 - Not fixed: demo orders all display as "#DEMO_ORD" (ids share the first 8 chars; renaming would duplicate orders on the client's existing demo install). Real orders use random ids.
 - `flutter analyze` clean, `flutter test` 643/643.
+- **Interim brand assets** (client logo still pending): `tool/brand/make_icons.py` draws the login screen's storefront mark (Material Icons, Apache-2.0) white on saffron → launcher icons (legacy + adaptive with monochrome layer, `mipmap-anydpi-v26`), `play_store/icon_512.png`, `play_store/feature_graphic_1024x500.png`. Splash: Android 12+ shows the adaptive icon on cream/dark (`values-v31`, `values-night-v31`), Android 7–11 shows the icon centred (`drawable-v21/launch_background.xml`). Checked on the emulator (the Pixel launcher's dock kept a cached old icon; the app drawer shows the new one).
+- **Reviewer account** for Play's App access form signed up in the live app: `niranjanpatil1683+playreview@gmail.com`, shop "Google Play Review" — pending approval. Password given to the user in chat only.
+- `play_store/CLIENT_UPDATE.md`: WhatsApp-ready message to the client (firecrackers/tobacco rules + everything still needed, incl. ~12 tester Gmails).
+- Rebuilt: Play `.aab` (signed) and the client demo `JyotiKiranaStore-DEMO.apk` (arm64, DEMO_MODE) with everything above.
 
 ### ▶ Resume here (stopped 2026-11-27)
 - Branch `feature/change-password-settings-tab`; last pushed `a05f285`; `ce8bd45` and later are local only.
 - Play `.aab` rebuilt after the fixes above (`build/app/outputs/bundle/release/app-release.aab`, 1.0.0+1, no DEMO_MODE).
 - Waiting on Google: identity review → phone verification → closed test (~12 testers' Gmails needed).
 - Client: turn off Firecrackers (or agree to), UPI ID/payee, GSTIN + legal name/address, logo/launcher icon/splash + feature graphic, real catalogue, real per-km rate + warehouse location, stock-rule confirmation. The client's DEMO APK predates today's fixes.
-- Before launch: delete QA test data in live Firebase (see 2026-11-19 / 11-21 / 11-23 entries); create a dedicated approved reviewer account for Play's App access form.
+- User (admin login, on their phone): approve "Google Play Review" (keep it — Play's reviewer account), turn Firecrackers off, set the real warehouse in Delivery Settings (live still has Nagpur).
+- Send the client `play_store/CLIENT_UPDATE.md` and the new demo APK.
+- Before launch: delete QA test data in live Firebase (see 2026-11-19 / 11-21 / 11-23 entries) — but not the reviewer account.

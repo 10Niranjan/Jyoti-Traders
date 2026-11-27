@@ -60,8 +60,9 @@ SUPPORT
 Call or WhatsApp +91 98604 60325, or email vishvatejkatkar007@gmail.com.
 ```
 
-**App icon** 512×512 PNG — waiting on the client's logo.
-**Feature graphic** 1024×500 — waiting on the client's logo.
+**App icon** 512×512 — interim: `play_store/icon_512.png` (storefront mark on saffron, same as the launcher icon).
+**Feature graphic** 1024×500 — interim: `play_store/feature_graphic_1024x500.png`.
+Both come from `tool/brand/make_icons.py`; swap them (and the launcher icon) when the client's logo arrives.
 **Phone screenshots** — 8 ready in `play_store/screenshots/` (1080×2160, demo data, Firecrackers hidden).
 Upload in file-name order. Replace once the real catalogue and logo are in.
 
@@ -87,8 +88,9 @@ Upload in file-name order. Replace once the real catalogue and logo are in.
 Reviewers can't see anything without an approved account. Add one instruction:
 
 - **Name:** Reviewer retailer account
-- **Username / password:** a dedicated retailer account you create and approve in the live app
-  (don't reuse your admin login or a QA account you plan to delete)
+- **Username:** `niranjanpatil1683+playreview@gmail.com` (shop "Google Play Review", created 27 Nov 2026
+  in the live app). **Password:** given to the developer separately — not stored in this repo.
+  Approve it in Admin → Retailers → Pending before submitting. Never delete it with the QA test data.
 - **Instructions:** "Sign in with these details. The account is already approved, so you land on the
   catalogue. New sign-ups wait for the store owner's approval."
 
