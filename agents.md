@@ -1149,10 +1149,23 @@ _Every code snippet generated during this project must adhere to these guideline
 - **Never upload a DEMO_MODE build to Play** — the Play `.aab` must be built without that define.
 - **Theme "System" bug fixed (same day)**: picking System cleared the saved value, which loaded back as Light on the next launch. The theme is now saved by name (`light`/`dark`/`system`, `LocalStorageService.saveThemeMode`/`getThemeMode`); older installs' saved true/false still read as dark/light; nothing saved = Light (unchanged default). Test `System survives a restart`. `flutter test` 641/641, analyze clean; demo APK rebuilt and reinstalled on the Redmi.
 
-### ▶ Resume here (stopped 2026-11-26, continuing 2026-11-27)
-- Last pushed commit `a05f285` on `feature/change-password-settings-tab`.
-- **Uncommitted**: `android/app/src/main/AndroidManifest.xml` (AD_ID / ad-services permissions removed via `tools:node="remove"`). Must be committed before the Play build.
-- **Rebuild the Play `.aab`** (without `DEMO_MODE`) — the current one predates the theme fix.
-- Client has the DEMO_MODE APK; waiting on their items: UPI ID/payee, GSTIN + legal name/address, logo/launcher icon/splash, Play graphics, real catalogue, real per-km rate + warehouse location, stock-rule confirmation.
-- Play account: identity review pending at Google; phone verification unlocks after it; then a 14-day closed test with ~12 testers.
-- Before launch: delete QA test data in live Firebase (see 2026-11-19 / 11-21 / 11-23 entries).
+## 📅 Session Log: 2026-11-27 — Play listing prep, screenshots, 4 bugs fixed
+
+- Committed the manifest change (`ce8bd45`: AD_ID / ad-services permissions removed, auto-backup off). Verified in the built bundle: no advertising-ID permission, signed with the upload key.
+- **`PLAY_STORE_LISTING.md`** (repo root): store listing text (short 76/80, full ~1,400/4,000 chars, every claim checked against the code), store settings, and answers for App access, Ads, Advertising ID, Content rating, Target audience (18+), Data safety (each data type, required/optional, purposes; Firebase/Cloudinary are service providers, so nothing is "shared").
+- **Play policy risk**: Google Play doesn't allow apps that "facilitate the sale of explosives" or tobacco/nicotine. **Firecrackers** must be turned off in the live catalogue before review (client's call); never list tobacco/gutkha under Paan Patti.
+- **8 Play screenshots** in `play_store/screenshots/` (1080×2160, demo data, Firecrackers hidden), taken on the Pixel_9a emulator with `wm size 1080x2160` (Play's max ratio is 2:1; the native 2424 is too tall) and a clean demo status bar.
+- **Bugs found and fixed:**
+  1. Turning a category off only hid its tile — its products still showed in search and could be bought. `ProductRepositoryImpl.watchProducts`/`searchProducts` now drop products whose category is inactive (combines the product and category streams, so a toggle applies live); Buy Again reads the same browsable list. Admin views unchanged. Regression test in `simulation_backend_test.dart`.
+  2. Default warehouse was Nagpur, so a Pune retailer was charged ~₹6,200 delivery until the admin set the location → default is now central Pune (18.5204, 73.8567). **Live already has Nagpur saved** (from the 23 Nov rate test) — set the real warehouse in Admin → Delivery Settings.
+  3. Stock alerts re-notified on every app launch (dedupe was in memory only) → alert id is now fixed per product + low/out and checked against the inbox. Test fails on the old code.
+  4. Weighed-product price on narrow cards truncated to "from ₹58…" → scales down instead.
+- Not fixed: demo orders all display as "#DEMO_ORD" (ids share the first 8 chars; renaming would duplicate orders on the client's existing demo install). Real orders use random ids.
+- `flutter analyze` clean, `flutter test` 643/643.
+
+### ▶ Resume here (stopped 2026-11-27)
+- Branch `feature/change-password-settings-tab`; last pushed `a05f285`; `ce8bd45` and later are local only.
+- Play `.aab` rebuilt after the fixes above (`build/app/outputs/bundle/release/app-release.aab`, 1.0.0+1, no DEMO_MODE).
+- Waiting on Google: identity review → phone verification → closed test (~12 testers' Gmails needed).
+- Client: turn off Firecrackers (or agree to), UPI ID/payee, GSTIN + legal name/address, logo/launcher icon/splash + feature graphic, real catalogue, real per-km rate + warehouse location, stock-rule confirmation. The client's DEMO APK predates today's fixes.
+- Before launch: delete QA test data in live Firebase (see 2026-11-19 / 11-21 / 11-23 entries); create a dedicated approved reviewer account for Play's App access form.
