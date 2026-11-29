@@ -60,3 +60,6 @@ android/key.properties
 # Rules test tooling (tool/rules_test) and Firebase emulator logs
 node_modules/
 *-debug.log
+
+# Firebase CLI local cache
+.firebase/
