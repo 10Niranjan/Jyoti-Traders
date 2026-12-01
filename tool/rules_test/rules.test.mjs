@@ -1,5 +1,6 @@
 // Runs firestore.rules in the local Firestore emulator. `npm test` here.
-// Covers the order money checks and the retailer stock write.
+// Covers the order money checks, the retailer stock write and what a tampered
+// app must not be able to do.
 import { readFileSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import {
@@ -7,7 +8,7 @@ import {
   assertSucceeds,
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { doc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { deleteDoc, doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 
 let env;
 
@@ -25,6 +26,7 @@ before(async () => {
     await setDoc(doc(db, 'users/r1'), { role: 'customer', status: 'approved' });
     await setDoc(doc(db, 'products/p1'), { name: 'Rice', price: 100, stock: 40 });
   });
+  await seedAccounts();
 });
 
 after(() => env.cleanup());
@@ -96,3 +98,78 @@ test('retailer may not set stock to text', () =>
 
 test('retailer may not change the price', () =>
   assertFails(updateDoc(doc(retailer(), 'products/p1'), { price: 1 })));
+
+// ---- What a tampered app must not be able to do ----
+
+const as = (uid) => env.authenticatedContext(uid).firestore();
+const seed = (path, data) =>
+  env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), path), data));
+const customer = (status) => ({ role: 'customer', status, isApproved: status === 'approved' });
+
+async function seedAccounts() {
+  await seed('users/r2', customer('approved'));
+  await seed('users/new', customer('pending'));
+  await seed('users/admin', { role: 'admin', status: 'approved', isApproved: true });
+  const mine = { userId: 'r2', orderStatus: 'pending', paymentStatus: 'pending', createdAt: new Date() };
+  await seed('orders/fresh', mine);
+  await seed('orders/old', { ...mine, createdAt: new Date(Date.now() - 11 * 60 * 1000) });
+  await seed('orders/confirmed', { ...mine, orderStatus: 'confirmed' });
+}
+
+test('signed-out visitors read nothing', async () => {
+  const db = env.unauthenticatedContext().firestore();
+  await assertFails(getDoc(doc(db, 'products/p1')));
+  await assertFails(getDoc(doc(db, 'orders/fresh')));
+});
+
+test("another retailer's order and profile are private", async () => {
+  await assertFails(getDoc(doc(as('r1'), 'orders/fresh')));
+  await assertFails(getDoc(doc(as('r1'), 'users/r2')));
+  await assertSucceeds(getDoc(doc(as('admin'), 'orders/fresh')));
+});
+
+test('a retailer cannot approve themselves or become admin', async () => {
+  await assertFails(updateDoc(doc(as('new'), 'users/new'), { status: 'approved' }));
+  await assertFails(updateDoc(doc(as('new'), 'users/new'), { isApproved: true }));
+  await assertFails(updateDoc(doc(as('r2'), 'users/r2'), { role: 'admin' }));
+  await assertFails(setDoc(doc(as('x'), 'users/x'), { role: 'admin', status: 'pending' }));
+  await assertFails(setDoc(doc(as('y'), 'users/y'), customer('approved')));
+});
+
+test('an unapproved retailer cannot order or move stock', async () => {
+  await assertFails(
+    setDoc(doc(as('new'), 'orders/u1'), { ...order({ subtotal: 3000 }), userId: 'new' }),
+  );
+  await assertFails(updateDoc(doc(as('new'), 'products/p1'), { stock: 1 }));
+});
+
+test('an order cannot be placed in someone else\'s name or pre-marked paid', async () => {
+  await assertFails(place({ ...order({ subtotal: 3000 }), userId: 'r2' }));
+  await assertFails(place({ ...order({ subtotal: 3000 }), paymentStatus: 'paid' }));
+  await assertFails(place({ ...order({ subtotal: 3000 }), orderStatus: 'delivered' }));
+});
+
+test('an owner can claim payment but not confirm it', async () => {
+  await assertFails(updateDoc(doc(as('r2'), 'orders/fresh'), { paymentStatus: 'paid' }));
+  await assertSucceeds(updateDoc(doc(as('r2'), 'orders/fresh'), { paymentStatus: 'payment_claimed' }));
+});
+
+test('cancelling is limited to your own pending order inside 10 minutes', async () => {
+  const cancel = (uid, id) =>
+    updateDoc(doc(as(uid), `orders/${id}`), { orderStatus: 'cancelled' });
+  await assertFails(cancel('r1', 'fresh'));
+  await assertFails(cancel('r2', 'old'));
+  await assertFails(cancel('r2', 'confirmed'));
+  await assertSucceeds(cancel('r2', 'fresh'));
+});
+
+test('orders cannot be deleted, even by the admin', () =>
+  assertFails(deleteDoc(doc(as('admin'), 'orders/old'))));
+
+test('retailers cannot write catalogue, settings or broadcasts', async () => {
+  await assertFails(setDoc(doc(as('r2'), 'categories/c1'), { name: 'x' }));
+  await assertFails(setDoc(doc(as('r2'), 'products/new'), { name: 'x', price: 1 }));
+  await assertFails(deleteDoc(doc(as('r2'), 'products/p1')));
+  await assertFails(setDoc(doc(as('r2'), 'config/delivery'), { ratePerKm: 0 }));
+  await assertFails(setDoc(doc(as('r2'), 'broadcasts/b1'), { title: 'x' }));
+});
