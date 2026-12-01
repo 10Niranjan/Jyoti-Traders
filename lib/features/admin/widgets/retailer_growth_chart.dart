@@ -108,6 +108,8 @@ class RetailerGrowthChart extends ConsumerWidget {
                       bottomTitles: AxisTitles(
                         sideTitles: SideTitles(
                           showTitles: true,
+                          // Without this, half steps are labelled too: "Jul Jul Aug Aug".
+                          interval: 1,
                           getTitlesWidget: (value, meta) {
                             final idx = value.toInt();
                             if (idx < 0 || idx >= months.length) {

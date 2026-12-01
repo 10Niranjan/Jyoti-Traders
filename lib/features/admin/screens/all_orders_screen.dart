@@ -5,13 +5,13 @@ import '../../../core/theme/theme_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:share_plus/share_plus.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/route_names.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../core/utils/csv_encoder.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../../core/utils/extensions.dart';
+import '../../../core/utils/share_file.dart';
 import '../../../domain/entities/order_entity.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/empty_state_widget.dart';
@@ -114,13 +114,12 @@ class _AllOrdersScreenState extends ConsumerState<AllOrdersScreen> {
     // codebase (FcmService, LocationService, ImageUploadService) — the share
     // sheet isn't available on every platform or in a test environment.
     try {
-      await Share.shareXFiles([
-        XFile.fromData(
-          utf8.encode(csv),
-          name: 'orders_export.csv',
-          mimeType: 'text/csv',
-        ),
-      ], subject: 'Orders Export');
+      await shareBytesAsFile(
+        utf8.encode(csv),
+        name: 'orders_export.csv',
+        mimeType: 'text/csv',
+        subject: 'Orders Export',
+      );
     } catch (e) {
       logWarning('AllOrdersScreen: export share sheet unavailable', e);
     }

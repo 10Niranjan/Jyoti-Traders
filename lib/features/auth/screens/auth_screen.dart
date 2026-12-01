@@ -453,7 +453,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 style: GoogleFonts.inter(
                                   fontSize: 12,
                                   fontWeight: FontWeight.bold,
-                                  color: AppColors.primary,
+                                  color: AppColors.primaryDark,
                                 ),
                               ),
                               const SizedBox(height: 8),

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
 import '../../core/utils/app_logger.dart';
 import '../../core/utils/extensions.dart';
 import '../../core/utils/invoice_pdf.dart';
+import '../../core/utils/share_file.dart';
 import '../../domain/entities/business_profile_entity.dart';
 import '../../domain/entities/order_entity.dart';
 import '../../l10n/app_localizations.dart';
@@ -49,13 +49,12 @@ class _ShareInvoiceButtonState extends State<ShareInvoiceButton> {
       // Wrapped like every other platform-plugin call in this codebase — the
       // share sheet isn't available on every platform or in a test run.
       try {
-        await Share.shareXFiles([
-          XFile.fromData(
-            bytes,
-            name: 'Invoice-${order.id.shortId}.pdf',
-            mimeType: 'application/pdf',
-          ),
-        ], subject: 'Invoice #${order.id.shortId}');
+        await shareBytesAsFile(
+          bytes,
+          name: 'Invoice-${order.id.shortId}.pdf',
+          mimeType: 'application/pdf',
+          subject: 'Invoice #${order.id.shortId}',
+        );
       } catch (e) {
         logWarning('ShareInvoiceButton: share sheet unavailable', e);
       }

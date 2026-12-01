@@ -93,7 +93,11 @@ class _DeliveryConfigFormViewState
       _lngController.text.trim() != _baseLng ||
       _rateController.text.trim() != _baseRate;
 
-  double? get _rate => double.tryParse(_rateController.text.trim());
+  /// Null for NaN/Infinity too: the previews can't draw either.
+  double? get _rate {
+    final rate = double.tryParse(_rateController.text.trim());
+    return rate != null && rate.isFinite ? rate : null;
+  }
 
   void _rememberBaseline() {
     _baseLat = _latController.text.trim();
@@ -142,10 +146,12 @@ class _DeliveryConfigFormViewState
     }
   }
 
-  String? _validateCoordinate(String? v) {
-    return double.tryParse(v?.trim() ?? '') == null
-        ? AppLocalizations.of(context)!.adminEnterValidCoordinate
-        : null;
+  /// [limit] is 90 for latitude, 180 for longitude. The `<=` also rejects NaN.
+  String? _validateCoordinate(String? v, double limit) {
+    final parsed = double.tryParse(v?.trim() ?? '');
+    return parsed != null && parsed.abs() <= limit
+        ? null
+        : AppLocalizations.of(context)!.adminEnterValidCoordinate;
   }
 
   Future<void> _save() async {
@@ -297,7 +303,9 @@ class _DeliveryConfigFormViewState
                   ),
                   validator: (v) {
                     final parsed = double.tryParse(v?.trim() ?? '');
-                    if (parsed == null) return l10n.adminEnterValidRate;
+                    if (parsed == null || !parsed.isFinite) {
+                      return l10n.adminEnterValidRate;
+                    }
                     if (parsed <= 0) return l10n.adminRateMustBeAbove0;
                     return null;
                   },
@@ -350,7 +358,7 @@ class _DeliveryConfigFormViewState
                   style: fieldStyle,
                   decoration: InputDecoration(labelText: l10n.adminLatitude),
                   keyboardType: coordinateKeyboard,
-                  validator: _validateCoordinate,
+                  validator: (v) => _validateCoordinate(v, 90),
                 ),
               ),
               const SizedBox(width: 12),
@@ -361,7 +369,7 @@ class _DeliveryConfigFormViewState
                   style: fieldStyle,
                   decoration: InputDecoration(labelText: l10n.adminLongitude),
                   keyboardType: coordinateKeyboard,
-                  validator: _validateCoordinate,
+                  validator: (v) => _validateCoordinate(v, 180),
                 ),
               ),
             ],

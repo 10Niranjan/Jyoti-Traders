@@ -50,6 +50,7 @@ class QtyStepper extends StatelessWidget {
         children: [
           _StepperButton(
             icon: Icons.remove_rounded,
+            semanticLabel: 'Decrease quantity',
             color: textColor,
             onTap: qty > min ? () => onChanged(qty - step) : null,
           ),
@@ -68,6 +69,7 @@ class QtyStepper extends StatelessWidget {
           ),
           _StepperButton(
             icon: Icons.add_rounded,
+            semanticLabel: 'Increase quantity',
             color: textColor,
             onTap: qty < max
                 ? () => onChanged((qty + step).clamp(min, max))
@@ -81,30 +83,39 @@ class QtyStepper extends StatelessWidget {
 
 class _StepperButton extends StatelessWidget {
   final IconData icon;
+  final String semanticLabel;
   final Color color;
   final VoidCallback? onTap;
 
   const _StepperButton({
     required this.icon,
+    required this.semanticLabel,
     required this.color,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap == null
-          ? null
-          : () {
-              HapticFeedback.selectionClick();
-              onTap!();
-            },
-      child: Padding(
-        padding: const EdgeInsets.all(8),
-        child: Icon(
-          icon,
-          size: 18,
-          color: onTap == null ? color.withOpacity(0.4) : color,
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: semanticLabel,
+      child: InkWell(
+        onTap: onTap == null
+            ? null
+            : () {
+                HapticFeedback.selectionClick();
+                onTap!();
+              },
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          child: Center(
+            child: Icon(
+              icon,
+              size: 18,
+              color: onTap == null ? color.withOpacity(0.4) : color,
+            ),
+          ),
         ),
       ),
     );

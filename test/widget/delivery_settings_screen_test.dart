@@ -108,6 +108,33 @@ void main() {
     expect(find.text('✓ Delivery settings saved successfully'), findsOneWidget);
   });
 
+  for (final (field, value, error) in [
+    ('Latitude', '200', 'Enter a valid coordinate'),
+    ('Longitude', '-181', 'Enter a valid coordinate'),
+    ('Latitude', 'NaN', 'Enter a valid coordinate'),
+    ('Rate (₹ per km)', 'Infinity', 'Enter a valid rate'),
+  ]) {
+    testWidgets('does not save $field = $value', (tester) async {
+      final repo = FakeDeliveryConfigRepository(
+        const DeliveryConfigEntity(
+          warehouseLat: 19.076,
+          warehouseLng: 72.8777,
+          perKmRate: 12.0,
+        ),
+      );
+      await tester.pumpWidget(_wrap(repo));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.widgetWithText(TextFormField, field), value);
+      await tester.pump();
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Save Changes'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(error), findsOneWidget);
+      expect(repo.updated, isEmpty);
+    });
+  }
+
   group('redesigned form', () {
     FakeDeliveryConfigRepository repoAt(double rate) =>
         FakeDeliveryConfigRepository(
