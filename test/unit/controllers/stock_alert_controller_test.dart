@@ -113,6 +113,12 @@ class FakeOrderRepository implements OrderRepository {
 }
 
 class FakeProductRepository implements ProductRepository {
+  @override
+  Future<void> adjustStock(
+    Map<String, double> deltas, {
+    bool requireAll = false,
+  }) async {}
+
   final _controller = StreamController<List<ProductEntity>>.broadcast();
   List<ProductEntity> products;
   FakeProductRepository(this.products);

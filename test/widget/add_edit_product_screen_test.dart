@@ -42,6 +42,12 @@ class FakeCategoryRepository implements CategoryRepository {
 }
 
 class FakeProductRepository implements ProductRepository {
+  @override
+  Future<void> adjustStock(
+    Map<String, double> deltas, {
+    bool requireAll = false,
+  }) async {}
+
   final List<ProductEntity> products;
   final List<ProductEntity> created = [];
   final List<ProductEntity> updated = [];

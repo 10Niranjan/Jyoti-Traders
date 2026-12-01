@@ -20,8 +20,11 @@ class PlaceOrderUseCase {
   /// otherwise a delivery fee could artificially push a sub-minimum cart
   /// over the line.
   ///
-  /// Every line is re-checked against live stock (the cart may be hours old)
-  /// and the ordered quantity is taken out of stock once the order is saved.
+  /// Every line is re-checked against live stock (the cart may be hours old).
+  /// The quantity is then taken atomically *before* the order is saved, so two
+  /// retailers can't both get the last units; it goes back if saving fails.
+  /// ponytail: the app being killed between those two writes leaves stock
+  /// short with no order. One server-side write (Cloud Function) closes that.
   Future<void> call(OrderEntity order) async {
     final minimum = Money(AppConstants.kMinOrderAmount);
     if (order.subtotal < minimum) {
@@ -42,7 +45,17 @@ class PlaceOrderUseCase {
         );
       }
     }
-    await _repository.placeOrder(order);
-    await adjustStockBestEffort(_products, order.items, direction: -1);
+    await adjustStockForItems(
+      _products,
+      order.items,
+      direction: -1,
+      requireAll: true,
+    );
+    try {
+      await _repository.placeOrder(order);
+    } catch (_) {
+      await adjustStockBestEffort(_products, order.items, direction: 1);
+      rethrow;
+    }
   }
 }

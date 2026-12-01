@@ -44,9 +44,11 @@ void main() {
       stock: 10,
       isActive: true,
     );
-    registerFallbackValue(rice);
     when(() => products.getProductById('p1')).thenAnswer((_) async => rice);
-    when(() => products.updateProduct(any())).thenAnswer((_) async {});
+    registerFallbackValue(<String, double>{});
+    when(
+      () => products.adjustStock(any(), requireAll: any(named: 'requireAll')),
+    ).thenAnswer((_) async {});
     controller = CheckoutController(
       PlaceOrderUseCase(orderRepository, products),
       cartController,

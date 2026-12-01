@@ -1,34 +1,29 @@
 import '../../entities/order_item_entity.dart';
 import '../../repositories/product_repository.dart';
 
-/// Moves stock for every line of an order: [direction] -1 takes it (order
-/// placed), +1 puts it back (order cancelled). Rounded to whole grams so
-/// repeated part-kilo orders can't drift, and never below zero. A product
-/// deleted since the order was placed is skipped — there's nothing to adjust.
+/// Moves stock for every line of an order in one atomic step: [direction] -1
+/// takes it (order placed), +1 puts it back (order cancelled). See
+/// [ProductRepository.adjustStock] for [requireAll].
 ///
-/// ponytail: read-modify-write per product, not atomic — two retailers
-/// checking out the last unit at the same instant could both pass. Move this
-/// into a Firestore transaction (or FieldValue.increment) once the live
-/// Firebase project is connected. Orders placed before stock tracking existed
-/// never took stock, so an admin cancelling one of those adds a little back.
+/// ponytail: orders placed before stock tracking existed never took stock, so
+/// an admin cancelling one of those adds a little back.
 Future<void> adjustStockForItems(
   ProductRepository products,
   List<OrderItemEntity> items, {
   required int direction,
-}) async {
+  bool requireAll = false,
+}) {
+  final deltas = <String, double>{};
   for (final item in items) {
-    final product = await products.getProductById(item.productId);
-    if (product == null) continue;
-    final next =
-        ((product.stock + direction * item.stockQty) * 1000).round() / 1000;
-    await products.updateProduct(product.copyWith(stock: next < 0 ? 0 : next));
+    deltas[item.productId] =
+        (deltas[item.productId] ?? 0) + direction * item.stockQty;
   }
+  return products.adjustStock(deltas, requireAll: requireAll);
 }
 
-/// [adjustStockForItems] for callers that have *already* saved the order or
-/// status change. That write is the source of truth: if the stock write then
-/// fails, reporting the whole action as failed would make the retailer place
-/// the same order again (or leave the admin retrying a done cancel).
+/// [adjustStockForItems] for callers whose own write is the source of truth (a
+/// saved status change, or an order that failed to save): a stock failure
+/// there must not replace the real outcome.
 /// ponytail: the failure is dropped silently — the domain layer has no
 /// logger; surface it once stock moves server-side.
 Future<void> adjustStockBestEffort(

@@ -15,6 +15,12 @@ import '../helpers/fake_cart_repository.dart';
 import '../helpers/test_viewport.dart';
 
 class FakeProductRepository implements ProductRepository {
+  @override
+  Future<void> adjustStock(
+    Map<String, double> deltas, {
+    bool requireAll = false,
+  }) async {}
+
   final Map<String, ProductEntity> products;
   FakeProductRepository(this.products);
 

@@ -11,6 +11,12 @@ import 'package:traders_retailer/features/admin/screens/catalog_screen.dart';
 import 'package:traders_retailer/l10n/app_localizations.dart';
 
 class FakeProductRepository implements ProductRepository {
+  @override
+  Future<void> adjustStock(
+    Map<String, double> deltas, {
+    bool requireAll = false,
+  }) async {}
+
   final List<ProductEntity> products;
   FakeProductRepository(this.products);
 

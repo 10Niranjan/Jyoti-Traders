@@ -10,6 +10,12 @@ import 'package:traders_retailer/domain/value_objects/money.dart';
 import 'package:traders_retailer/features/admin/controllers/admin_product_controller.dart';
 
 class FakeProductRepository implements ProductRepository {
+  @override
+  Future<void> adjustStock(
+    Map<String, double> deltas, {
+    bool requireAll = false,
+  }) async {}
+
   final List<ProductEntity> saved = [];
   final Set<String> failFor;
 

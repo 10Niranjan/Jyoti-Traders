@@ -9,6 +9,12 @@ import 'package:traders_retailer/features/admin/screens/manage_products_screen.d
 import 'package:traders_retailer/l10n/app_localizations.dart';
 
 class FakeProductRepository implements ProductRepository {
+  @override
+  Future<void> adjustStock(
+    Map<String, double> deltas, {
+    bool requireAll = false,
+  }) async {}
+
   final List<ProductEntity> products;
   final List<String> deletedIds = [];
   final List<ProductEntity> updated = [];

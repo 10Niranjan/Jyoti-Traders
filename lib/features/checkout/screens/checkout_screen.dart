@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/theme_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +11,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/route_names.dart';
 import '../../../core/services/geocoding_service.dart';
 import '../../../core/services/location_service.dart';
+import '../../../core/utils/app_logger.dart';
 import '../../../core/utils/delivery_eta.dart';
 import '../../../core/utils/distance_calculator.dart';
 import '../../../core/utils/saved_addresses.dart';
@@ -162,16 +166,25 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     // into their list too (dedupes against an existing match, see
     // mergeSavedAddress) — the label field is required by the form's own
     // validator whenever the toggle is on, so it's never empty here.
+    // Not awaited: offline, a Firestore write's future never completes, which
+    // left Place Order spinning forever. The order carries its own address.
     final label = _addressLabelController.text.trim();
-    await ref
-        .read(authRepositoryProvider)
-        .updateProfile(
-          uid: user.uid,
-          address: address,
-          savedAddresses: _saveAddress
-              ? mergeSavedAddress(user.savedAddresses, address, label)
-              : null,
-        );
+    unawaited(
+      ref
+          .read(authRepositoryProvider)
+          .updateProfile(
+            uid: user.uid,
+            address: address,
+            savedAddresses: _saveAddress
+                ? mergeSavedAddress(user.savedAddresses, address, label)
+                : null,
+          )
+          .then<void>(
+            (_) {},
+            onError: (Object e) =>
+                logWarning('CheckoutScreen: saving the address failed', e),
+          ),
+    );
 
     final config = ref.read(deliveryConfigProvider).valueOrNull;
     final cart = ref.read(cartControllerProvider);
@@ -248,6 +261,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               available == null
                   ? l10n.checkoutItemUnavailable(productName)
                   : l10n.checkoutNotEnoughStock(available, productName),
+            FirebaseException(code: 'unavailable' || 'deadline-exceeded') =>
+              l10n.authErrorNetwork,
             _ => error.toString(),
           };
           ScaffoldMessenger.of(context).showSnackBar(
@@ -447,9 +462,10 @@ class _PaymentMethodCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final selected = value == groupValue;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return PressScale(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+    return MergeSemantics(
+      child: PressScale(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
@@ -480,6 +496,7 @@ class _PaymentMethodCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

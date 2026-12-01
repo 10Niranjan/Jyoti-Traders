@@ -17,6 +17,12 @@ import 'package:traders_retailer/features/admin/controllers/admin_dashboard_cont
 import 'package:traders_retailer/features/admin/controllers/admin_product_controller.dart';
 
 class FakeProductRepository implements ProductRepository {
+  @override
+  Future<void> adjustStock(
+    Map<String, double> deltas, {
+    bool requireAll = false,
+  }) async {}
+
   final List<ProductEntity> products;
   FakeProductRepository(this.products);
 

@@ -85,6 +85,14 @@ class ProductRepositoryImpl implements ProductRepository {
   }
 
   @override
+  Future<void> adjustStock(
+    Map<String, double> deltas, {
+    bool requireAll = false,
+  }) {
+    return _remote.adjustStock(deltas, requireAll: requireAll);
+  }
+
+  @override
   Future<void> deleteProduct(String productId) {
     return _remote.deleteProduct(productId);
   }

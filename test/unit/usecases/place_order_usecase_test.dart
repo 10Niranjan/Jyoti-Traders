@@ -23,7 +23,7 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(_buildOrder(subtotal: 3000));
-    registerFallbackValue(_product(stock: 1));
+    registerFallbackValue(<String, double>{});
     registerFallbackValue(OrderStatus.pending);
   });
 
@@ -38,12 +38,19 @@ void main() {
     when(
       () => products.getProductById('p1'),
     ).thenAnswer((_) async => _product(stock: 10));
-    when(() => products.updateProduct(any())).thenAnswer((_) async {});
+    when(
+      () => products.adjustStock(any(), requireAll: any(named: 'requireAll')),
+    ).thenAnswer((_) async {});
   });
 
-  ProductEntity savedProduct() =>
-      verify(() => products.updateProduct(captureAny())).captured.single
-          as ProductEntity;
+  Map<String, double> stockChange() =>
+      verify(
+            () => products.adjustStock(
+              captureAny(),
+              requireAll: any(named: 'requireAll'),
+            ),
+          ).captured.single
+          as Map<String, double>;
 
   test('throws MinimumOrderException when subtotal is below ₹2,500', () async {
     final order = _buildOrder(subtotal: 2000);
@@ -80,11 +87,11 @@ void main() {
     test('takes the ordered quantity out of stock', () async {
       await useCase(_buildOrder(subtotal: 3000, qty: 3));
 
-      expect(savedProduct().stock, 7);
+      expect(stockChange(), {'p1': -3.0});
     });
 
     test(
-      'a weighed line takes kilos: 2.5 kg out of 50 kg leaves 47.5 kg',
+      'a weighed line takes kilos, not grams',
       () async {
         when(
           () => products.getProductById('p1'),
@@ -92,7 +99,7 @@ void main() {
 
         await useCase(_buildOrder(subtotal: 3000, qty: 2500, weighed: true));
 
-        expect(savedProduct().stock, 47.5);
+        expect(stockChange(), {'p1': -2.5});
       },
     );
 
@@ -114,22 +121,38 @@ void main() {
           ),
         );
         verifyNever(() => repository.placeOrder(any()));
-        verifyNever(() => products.updateProduct(any()));
+        verifyNever(
+          () => products.adjustStock(any(), requireAll: any(named: 'requireAll')),
+        );
       },
     );
 
-    test(
-      'a failed stock write after saving still counts as placed (no retry, no double order)',
-      () async {
-        when(
-          () => products.updateProduct(any()),
-        ).thenThrow(Exception('permission-denied'));
+    test('a failed stock write places nothing, so retrying is safe', () async {
+      when(
+        () => products.adjustStock(any(), requireAll: true),
+      ).thenThrow(Exception('permission-denied'));
 
-        await useCase(_buildOrder(subtotal: 3000, qty: 3));
+      await expectLater(useCase(_buildOrder(subtotal: 3000)), throwsException);
 
-        verify(() => repository.placeOrder(any())).called(1);
-      },
-    );
+      verifyNever(() => repository.placeOrder(any()));
+    });
+
+    test('a failed order save puts the stock back', () async {
+      when(() => repository.placeOrder(any())).thenThrow(Exception('offline'));
+      when(
+        () => products.adjustStock(any()),
+      ).thenAnswer((_) async {});
+
+      await expectLater(
+        useCase(_buildOrder(subtotal: 3000, qty: 3)),
+        throwsException,
+      );
+
+      verify(
+        () => products.adjustStock({'p1': -3.0}, requireAll: true),
+      ).called(1);
+      verify(() => products.adjustStock({'p1': 3.0})).called(1);
+    });
 
     test('a deleted or sold-out product is rejected as unavailable', () async {
       when(() => products.getProductById('p1')).thenAnswer((_) async => null);
@@ -159,7 +182,7 @@ void main() {
         OrderStatus.cancelled,
       );
 
-      expect(savedProduct().stock, 13);
+      expect(stockChange(), {'p1': 3.0});
     });
 
     test('cancelled -> confirmed takes it again', () async {
@@ -168,7 +191,7 @@ void main() {
         OrderStatus.confirmed,
       );
 
-      expect(savedProduct().stock, 7);
+      expect(stockChange(), {'p1': -3.0});
     });
 
     test('a normal status move leaves stock alone', () async {
@@ -177,7 +200,9 @@ void main() {
         OrderStatus.confirmed,
       );
 
-      verifyNever(() => products.updateProduct(any()));
+      verifyNever(
+        () => products.adjustStock(any(), requireAll: any(named: 'requireAll')),
+      );
     });
   });
 }
