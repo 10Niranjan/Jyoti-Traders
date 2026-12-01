@@ -1175,3 +1175,28 @@ _Every code snippet generated during this project must adhere to these guideline
 - User (admin login, on their phone): approve "Google Play Review" (keep it — Play's reviewer account), turn Firecrackers off, set the real warehouse in Delivery Settings (live still has Nagpur).
 - Send the client `play_store/CLIENT_UPDATE.md` and the new demo APK.
 - Before launch: delete QA test data in live Firebase (see 2026-11-19 / 11-21 / 11-23 entries) — but not the reviewer account.
+
+---
+
+## 📅 Session Log: 2026-11-29 — Play Console app setup filled in (nothing sent for review)
+
+- Play developer account fully verified. Via Claude in Chrome, saved: privacy policy, Ads/Advertising ID/Government/Financial/Health declarations, Trader status, content rating (IARC terms ticked; "Online content" = Yes), store settings, en-IN store listing + graphics + 8 screenshots (AI assets: "Don't label"), Sign in details (reviewer account), Target audience 18+, Data safety (15 types, nothing shared). App content shows "You're all caught up".
+- `PLAY_STORE_LISTING.md`: one line added (Online content = Yes).
+- Gotcha: Data safety per-type answers were found blank after first being reported saved; refilled — recheck the App content overview after saving.
+- Live-data release APK (x86_64, no DEMO_MODE) built and installed on the Pixel_9a emulator; admin signed in. The emulator was later killed by low system memory. Note: `build/app/outputs/flutter-apk/app-release.apk` is now this x86_64 live build (the client demo is still `JyotiKiranaStore-DEMO.apk`).
+
+### ▶ Resume here
+1. Steps for the user in the app (not confirmed done): check "Google Play Review" is approved (Pending was 0 — look in Retailers → Approved); turn the Firecrackers category off; set the real warehouse lat/lng by typing it (emulator GPS says Nagpur); confirm the reviewer login reaches the catalogue.
+2. Closed test: need ≥12 tester Gmails and countries (suggest India); upload `build/app/outputs/bundle/release/app-release.aab`, accept Play App Signing; 14 days opted in before production. Sending for review needs the user's OK.
+3. Optional: turn off the "Google may use sign-in details for testing" switch; send client `play_store/CLIENT_UPDATE.md`; delete QA test data (not the reviewer account).
+
+---
+
+## 📅 Session Log: 2026-12-01 — Device testing: upgrade install, remaining P1 cases, 5 bugs fixed
+
+- Run on `Pixel_9a` with `DEMO_MODE=true` (no live Firebase writes). **Passed**: upgrade-install keeps login/cart/theme; rapid triple-tap Place Order = one order; UPI screenshot upload; bulk import (quoted comma, decimal kg stock, bad row, double-tap Import); APROF-03 (business details print on the invoice PDF); admin dark mode. SYS-10 by router/code audit only.
+- **Fixed**: (1) offline, live-mode Place Order spun forever — it awaited the profile address write, which never completes offline; (2) delivery settings accepted latitude 200 / NaN / Infinity; (3) shared invoice and orders CSV lost their file names (`XFile.fromData` drops `name`) → `core/utils/share_file.dart`; (4) retailer-growth chart repeated month labels; (5) `Infinity` rate crashed the delivery preview.
+- `flutter analyze` clean, `flutter test` 652/652. Nothing committed.
+- **Not run on device**: airplane-mode checkout against live-mode (covered by `checkout_screen_test.dart` + `stock_transaction_test.dart`), tab-separated paste (adb sends Tab as a key; parser unit test covers BULK-06).
+- **Open**: other Firestore writes still spin while offline ("I Have Paid" without a screenshot, profile sheets, admin saves) though they sync later; Delivery Settings row subtitle mentions "radius… minimum order value" which don't exist; Send Broadcast screen repeats its title as the history heading.
+- The Play `.aab` and client demo APK predate these fixes — rebuild before uploading.

@@ -101,6 +101,7 @@ Reviewers can't see anything without an approved account. Add one instruction:
 ### Content rating (IARC questionnaire)
 - Category: **All other app types**
 - Violence, fear, sexual content, gambling, bad language: **No** to all
+- Online content (product listings loaded from the server): **Yes**
 - Controlled substances (alcohol, tobacco, drugs): **No** — true only while no tobacco is listed
 - Users can interact or exchange content with each other: **No**
 - Shares the user's location with other users: **No**
