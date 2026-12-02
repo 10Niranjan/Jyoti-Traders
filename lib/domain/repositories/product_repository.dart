@@ -16,4 +16,13 @@ abstract class ProductRepository {
   Future<void> updateProduct(ProductEntity product);
 
   Future<void> deleteProduct(String productId);
+
+  /// Adds each delta (by product id, negative = take) to stock in one atomic
+  /// step. With [requireAll], throws `InsufficientStockException` and changes
+  /// nothing if any product is missing or would go below zero; without it,
+  /// missing products are skipped and stock is clamped at zero.
+  Future<void> adjustStock(
+    Map<String, double> deltas, {
+    bool requireAll = false,
+  });
 }

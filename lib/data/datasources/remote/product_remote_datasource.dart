@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../../../core/constants/firestore_paths.dart';
 import '../../../core/constants/hive_keys.dart';
 import '../../../core/network/firebase_mode.dart';
+import '../../../core/utils/app_logger.dart';
+import '../../../domain/exceptions/domain_exceptions.dart';
 import '../../models/product_model.dart';
 
 /// Firestore CRUD for products, with a Hive-simulation fallback while
@@ -30,7 +31,7 @@ class ProductRemoteDatasource {
       _useMock = isFirebasePlaceholder(_firestore!.app);
     } catch (e) {
       _useMock = true;
-      debugPrint('ProductRemoteDatasource: Firestore unavailable, using simulation mode: $e');
+      logWarning('ProductRemoteDatasource: Firestore unavailable, using simulation mode', e);
     }
   }
 
@@ -111,6 +112,89 @@ class ProductRemoteDatasource {
       return;
     }
     await _collection.doc(product.id).set(product, SetOptions(merge: true));
+  }
+
+  /// Backs `ProductRepository.adjustStock`. A transaction, so two phones
+  /// checking out the last units can't both pass. It also needs a connection,
+  /// so an offline checkout fails here instead of waiting forever.
+  Future<void> adjustStock(
+    Map<String, double> deltas, {
+    required bool requireAll,
+  }) async {
+    if (_useMock) {
+      // No await between the read and the write, so nothing can interleave.
+      final list = _readAllSimulated();
+      for (final MapEntry(key: id, value: delta) in deltas.entries) {
+        final i = list.indexWhere((p) => p.id == id);
+        final (:stock, :shortage) = _nextStock(
+          i == -1 ? null : list[i],
+          delta,
+          requireAll,
+        );
+        if (shortage != null) throw shortage;
+        if (stock != null) {
+          list[i] = ProductModel.fromJson({...list[i].toJson(), 'stock': stock});
+        }
+      }
+      await _saveSimulated(list);
+      return;
+    }
+    // Return any shortage instead of throwing inside runTransaction: throwing
+    // across cloud_firestore's Android Pigeon/MethodChannel can race with retry
+    // events and surface as [cloud_firestore/unknown] or a double-completed Future.
+    final shortage = await _firestore!.runTransaction<InsufficientStockException?>((
+      tx,
+    ) async {
+      // Firestore requires every read before the first write.
+      final next = <String, double>{};
+      for (final MapEntry(key: id, value: delta) in deltas.entries) {
+        final snap = await tx.get(_collection.doc(id));
+        final (:stock, :shortage) = _nextStock(
+          snap.exists ? snap.data() : null,
+          delta,
+          requireAll,
+        );
+        if (shortage != null) return shortage;
+        if (stock != null) next[id] = stock;
+      }
+      for (final MapEntry(key: id, value: stock) in next.entries) {
+        tx.update(_collection.doc(id), {
+          'stock': stock,
+          'updatedAt': DateTime.now(),
+        });
+      }
+      return null;
+    });
+    if (shortage != null) throw shortage;
+  }
+
+  /// Rounded to whole grams so repeated part-kilo orders can't drift. A null
+  /// [stock] means there is no product to adjust; [shortage] is non-null when
+  /// [requireAll] is true and stock cannot cover [delta].
+  ({double? stock, InsufficientStockException? shortage}) _nextStock(
+    ProductModel? product,
+    double delta,
+    bool requireAll,
+  ) {
+    if (product == null) {
+      return (
+        stock: null,
+        shortage: requireAll ? InsufficientStockException(productName: '') : null,
+      );
+    }
+    final next = ((product.stock + delta) * 1000).round() / 1000;
+    if (next >= 0) return (stock: next, shortage: null);
+    if (requireAll) {
+      final entity = product.toEntity();
+      return (
+        stock: null,
+        shortage: InsufficientStockException(
+          productName: entity.name,
+          available: entity.isInStock ? entity.labelForQty(entity.maxQty) : null,
+        ),
+      );
+    }
+    return (stock: 0, shortage: null);
   }
 
   Future<void> deleteProduct(String productId) async {

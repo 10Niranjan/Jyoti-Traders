@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- AppColors.primary (saffron) and the app's light/dark page backgrounds. -->
+    <color name="ic_launcher_background">#D9581F</color>
+    <color name="splash_background">#FBF1E4</color>
+    <color name="splash_background_dark">#14162A</color>
+</resources>
