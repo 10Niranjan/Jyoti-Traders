@@ -1196,7 +1196,14 @@ _Every code snippet generated during this project must adhere to these guideline
 
 - Run on `Pixel_9a` with `DEMO_MODE=true` (no live Firebase writes). **Passed**: upgrade-install keeps login/cart/theme; rapid triple-tap Place Order = one order; UPI screenshot upload; bulk import (quoted comma, decimal kg stock, bad row, double-tap Import); APROF-03 (business details print on the invoice PDF); admin dark mode. SYS-10 by router/code audit only.
 - **Fixed**: (1) offline, live-mode Place Order spun forever — it awaited the profile address write, which never completes offline; (2) delivery settings accepted latitude 200 / NaN / Infinity; (3) shared invoice and orders CSV lost their file names (`XFile.fromData` drops `name`) → `core/utils/share_file.dart`; (4) retailer-growth chart repeated month labels; (5) `Infinity` rate crashed the delivery preview.
-- `flutter analyze` clean, `flutter test` 652/652. Nothing committed.
+- `flutter analyze` clean, `flutter test` 652/652. Committed 2026-12-02 as `d0b7684` (atomic stock + offline checkout), `f0de713` (delivery validation, file names, chart, accessibility), `e076b80` (CI workflow + security rules tests), `472a153` (docs). Not pushed. `.vscode/` and `bash.exe.stackdump` deliberately left untracked.
 - **Not run on device**: airplane-mode checkout against live-mode (covered by `checkout_screen_test.dart` + `stock_transaction_test.dart`), tab-separated paste (adb sends Tab as a key; parser unit test covers BULK-06).
 - **Open**: other Firestore writes still spin while offline ("I Have Paid" without a screenshot, profile sheets, admin saves) though they sync later; Delivery Settings row subtitle mentions "radius… minimum order value" which don't exist; Send Broadcast screen repeats its title as the history heading.
 - The Play `.aab` and client demo APK predate these fixes — rebuild before uploading.
+
+### ▶ Resume here (2026-12-02)
+- Branch `feature/change-password-settings-tab`, 4 local commits ahead of the last push (`a05f285` + earlier local ones). Push only when asked; the first push also runs the new `.github/workflows/ci.yml`.
+- Before any Play upload: rebuild the `.aab` (no `DEMO_MODE`) and bump `pubspec.yaml` to `1.0.0+2` if `+1` was already uploaded; rebuild the client demo APK.
+- Re-run `integration_test/retailer_flow_test.dart` on the emulator (checkout changed after its last run).
+- Then: closed test (12 testers, 14 days), Firecrackers off in live, real warehouse + per-km rate, delete QA data, client items (UPI ID, GSTIN, logo, catalogue).
+- Optional small fixes: offline spinners on "I Have Paid"/profile/admin saves; Delivery Settings subtitle; Send Broadcast duplicate heading.

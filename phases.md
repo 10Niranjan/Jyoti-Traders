@@ -496,7 +496,7 @@
 ### Next Immediate Task:
 > ✅ **Phase 7 (Testing & Quality Assurance) is fully complete — 12/12** (2026-07-31). `flutter analyze` zero issues, `flutter test` 163/163 passing.
 >
-> 🔶 **Phase 8 in progress** — 10/14 done (as of 2026-11-27). Privacy policy live, signed `.aab` built, Play listing material ready (`PLAY_STORE_LISTING.md`, `play_store/`). Next: once Google approves the developer account — enter the listing, approve the reviewer account and turn Firecrackers off in live, upload the `.aab` to closed testing with ~12 testers for 14 days. Client items outstanding: logo (replaces the interim icon), UPI ID, GSTIN/legal details, real catalogue, per-km rate + warehouse location (live still has Nagpur), stock-rule confirmation, tester Gmails. Delete the QA test data in live Firebase before launch.
+> 🔶 **Phase 8 in progress** — 10/14 done (as of 2026-11-27). Privacy policy live, signed `.aab` built, Play listing material ready (`PLAY_STORE_LISTING.md`, `play_store/`). Next: once Google approves the developer account — enter the listing, approve the reviewer account and turn Firecrackers off in live, upload the `.aab` to closed testing with ~12 testers for 14 days. Client items outstanding: logo (replaces the interim icon), UPI ID, GSTIN/legal details, real catalogue, per-km rate + warehouse location (live still has Nagpur), stock-rule confirmation, tester Gmails. Delete the QA test data in live Firebase before launch. 2026-12-02: device-testing fixes committed locally (not pushed); rebuild `.aab`/demo APK before uploading.
 >
 > ✅ **Phase 9 (Navigation Redesign) is fully complete — 9/9** (2026-08-19). `flutter analyze` zero issues, `flutter test` 270/270 passing.
 
